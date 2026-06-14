@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>小红书热门话题</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  :root{
+    --bg:#f5f5f7;--card:#fff;--text:#1a1a1a;--text2:#666;--text3:#999;
+    --accent:#ff4757;--accent-light:#fff0f0;--border:#eee;
+    --tag-beauty:#ff6b81;--tag-food:#ffa502;--tag-travel:#2ed573;
+    --tag-fashion:#e056fd;--tag-life:#1e90ff;--tag-fitness:#ff4757;
+    --shadow:0 2px 12px rgba(0,0,0,.06);--radius:16px;
+  }
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text);line-height:1.6;min-height:100vh}
+
+  /* ── header ── */
+  .header{background:var(--card);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:100;backdrop-filter:blur(20px);background:rgba(255,255,255,.85)}
+  .header-inner{max-width:1200px;margin:0 auto;padding:16px 24px;display:flex;align-items:center;gap:20px}
+  .logo{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:700;white-space:nowrap}
+  .logo-icon{width:36px;height:36px;background:var(--accent);border-radius:10px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:18px;font-weight:800}
+  .search-box{flex:1;max-width:480px;position:relative}
+  .search-box input{width:100%;padding:10px 16px 10px 42px;border:2px solid var(--border);border-radius:24px;font-size:14px;outline:none;transition:border .2s;background:var(--bg)}
+  .search-box input:focus{border-color:var(--accent)}
+  .search-box .search-icon{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--text3);font-size:16px}
+  .header-meta{margin-left:auto;display:flex;align-items:center;gap:16px;font-size:13px;color:var(--text3)}
+  .live-dot{width:8px;height:8px;background:#2ed573;border-radius:50%;display:inline-block;margin-right:4px;animation:pulse 2s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+  /* ── category tabs ── */
+  .categories{max-width:1200px;margin:0 auto;padding:20px 24px 0}
+  .cat-list{display:flex;gap:10px;flex-wrap:wrap}
+  .cat-btn{padding:8px 20px;border:1.5px solid var(--border);border-radius:20px;background:var(--card);cursor:pointer;font-size:13px;color:var(--text2);transition:all .2s;white-space:nowrap}
+  .cat-btn:hover{border-color:var(--accent);color:var(--accent)}
+  .cat-btn.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+
+  /* ── main layout ── */
+  .main{max-width:1200px;margin:0 auto;padding:20px 24px 40px;display:grid;grid-template-columns:1fr 340px;gap:24px}
+  @media(max-width:860px){.main{grid-template-columns:1fr}}
+
+  /* ── topic cards ── */
+  .cards-section h2{font-size:18px;font-weight:600;margin-bottom:16px;display:flex;align-items:center;gap:8px}
+  .cards-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px}
+  .card{background:var(--card);border-radius:var(--radius);padding:20px;box-shadow:var(--shadow);transition:transform .2s,box-shadow .2s;cursor:pointer;position:relative;overflow:hidden}
+  .card:hover{transform:translateY(-3px);box-shadow:0 8px 24px rgba(0,0,0,.1)}
+  .card-rank{position:absolute;top:0;left:0;width:32px;height:32px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#fff;border-radius:0 0 12px 0}
+  .rank-1{background:linear-gradient(135deg,#ff4757,#ff6b81)}
+  .rank-2{background:linear-gradient(135deg,#ffa502,#ffbe76)}
+  .rank-3{background:linear-gradient(135deg,#2ed573,#7bed9f)}
+  .rank-n{background:#ccc;color:#666}
+  .card-tag{display:inline-block;padding:3px 10px;border-radius:10px;font-size:11px;font-weight:600;color:#fff;margin-bottom:10px;margin-left:36px}
+  .tag-美妆{background:var(--tag-beauty)}.tag-美食{background:var(--tag-food)}.tag-旅行{background:var(--tag-travel)}
+  .tag-穿搭{background:var(--tag-fashion)}.tag-生活{background:var(--tag-life)}.tag-健身{background:var(--tag-fitness)}
+  .card-title{font-size:16px;font-weight:700;margin-bottom:6px;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+  .card-desc{font-size:13px;color:var(--text2);margin-bottom:14px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:38px}
+  .card-footer{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--text3)}
+  .heat-bar{display:flex;align-items:center;gap:6px}
+  .heat-track{width:80px;height:6px;background:var(--bg);border-radius:3px;overflow:hidden}
+  .heat-fill{height:100%;border-radius:3px;background:linear-gradient(90deg,var(--accent),#ff6b81)}
+  .heat-val{font-weight:600;color:var(--accent)}
+  .card-footer .notes{display:flex;align-items:center;gap:4px}
+
+  /* ── sidebar ranking ── */
+  .sidebar{position:sticky;top:90px;align-self:start}
+  .rank-panel{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px;margin-bottom:20px}
+  .rank-panel h3{font-size:16px;font-weight:700;margin-bottom:16px;display:flex;align-items:center;gap:8px}
+  .rank-item{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border);transition:background .15s;cursor:pointer}
+  .rank-item:last-child{border-bottom:none}
+  .rank-item:hover{background:var(--accent-light);margin:0 -12px;padding-left:12px;padding-right:12px;border-radius:10px}
+  .rank-num{width:24px;height:24px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#fff;flex-shrink:0}
+  .rank-num.r1{background:var(--accent)}.rank-num.r2{background:#ffa502}.rank-num.r3{background:#2ed573}
+  .rank-num.rn{background:#ddd;color:#999}
+  .rank-info{flex:1;min-width:0}
+  .rank-info .name{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rank-info .cat{font-size:11px;color:var(--text3)}
+  .rank-heat{font-size:13px;font-weight:600;color:var(--accent);white-space:nowrap}
+
+  /* ── trend mini chart ── */
+  .trend-panel{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px}
+  .trend-panel h3{font-size:16px;font-weight:700;margin-bottom:16px;display:flex;align-items:center;gap:8px}
+  .trend-item{display:flex;align-items:center;gap:12px;padding:8px 0}
+  .trend-label{font-size:13px;color:var(--text2);width:50px;text-align:right}
+  .trend-bar-track{flex:1;height:8px;background:var(--bg);border-radius:4px;overflow:hidden}
+  .trend-bar-fill{height:100%;border-radius:4px;transition:width .6s ease}
+  .trend-val{font-size:12px;color:var(--text3);width:40px}
+
+  /* ── animations ── */
+  .card,.rank-item{animation:fadeUp .4s ease both}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+  .card:nth-child(1){animation-delay:.05s}.card:nth-child(2){animation-delay:.1s}.card:nth-child(3){animation-delay:.15s}
+  .card:nth-child(4){animation-delay:.2s}.card:nth-child(5){animation-delay:.25s}.card:nth-child(6){animation-delay:.3s}
+  .card:nth-child(7){animation-delay:.35s}.card:nth-child(8){animation-delay:.4s}.card:nth-child(9){animation-delay:.45s}
+
+  /* ── responsive ── */
+  @media(max-width:860px){.header-meta{display:none}.cards-grid{grid-template-columns:1fr}.sidebar{position:static}}
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<header class="header">
+  <div class="header-inner">
+    <div class="logo">
+      <div class="logo-icon">红</div>
+      <span>热门话题</span>
+    </div>
+    <div class="search-box">
+      <span class="search-icon">&#128269;</span>
+      <input type="text" placeholder="搜索话题、关键词…" id="searchInput">
+    </div>
+    <div class="header-meta">
+      <span><span class="live-dot"></span>实时更新</span>
+      <span id="updateTime">--</span>
+    </div>
+  </div>
+</header>
+
+<!-- Category Tabs -->
+<nav class="categories">
+  <div class="cat-list" id="catList"></div>
+</nav>
+
+<!-- Main Content -->
+<div class="main">
+  <!-- Cards -->
+  <section class="cards-section">
+    <h2>&#128293; 热门话题</h2>
+    <div class="cards-grid" id="cardsGrid"></div>
+  </section>
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="rank-panel">
+      <h3>&#127942; 热度排行</h3>
+      <div id="rankList"></div>
+    </div>
+    <div class="trend-panel">
+      <h3>&#128200; 分类热度分布</h3>
+      <div id="trendBars"></div>
+    </div>
+  </aside>
+</div>
+
+<script>
+// ── Mock Data ──
+const TOPICS = [
+  { id:1,  title:"早C晚A护肤全攻略",         cat:"美妆", heat:9820, notes:"12.3万", desc:"从入门到精通，手把手教你科学护肤的正确步骤和产品搭配方案。" },
+  { id:2,  title:"一人食懒人快手菜谱",         cat:"美食", heat:9540, notes:"10.8万", desc:"15分钟搞定的上班族晚餐，好吃还不费时间，附详细步骤图。" },
+  { id:3,  title:"小众旅行地推荐 · 夏日篇",    cat:"旅行", heat:9210, notes:"9.7万",  desc:"避开人潮！这些冷门但超美的目的地，随手拍都是大片。" },
+  { id:4,  title:"胶囊衣橱搭配公式",           cat:"穿搭", heat:8870, notes:"8.9万",  desc:"用30件单品搞定一整季穿搭，通勤约会度假全覆盖。" },
+  { id:5,  title:"居家氛围感改造计划",         cat:"生活", heat:8530, notes:"7.6万",  desc:"花小钱提升幸福感，这些家居好物让租房也有归属感。" },
+  { id:6,  title:"新手健身房入门指南",         cat:"健身", heat:8190, notes:"7.2万",  desc:"从零开始的力量训练计划，附动作分解和每周训练安排。" },
+  { id:7,  title:"平价彩妆合集 · 学生党必看",  cat:"美妆", heat:7850, notes:"6.8万",  desc:"百元以内的好用彩妆推荐，持妆效果和性价比都在线。" },
+  { id:8,  title:"周末Brunch在家做",          cat:"美食", heat:7420, notes:"6.1万",  desc:"不用出门排队，在家也能做出咖啡店级别的Brunch。" },
+  { id:9,  title:"城市骑行路线分享",           cat:"旅行", heat:7180, notes:"5.9万",  desc:"精选城市周边骑行路线，适合新手和周末休闲骑行。" },
+  { id:10, title:"极简通勤妆容教程",           cat:"美妆", heat:6950, notes:"5.5万",  desc:"5分钟出门不是梦，上班族必学的快速化妆技巧。" },
+  { id:11, title:"小户型收纳神器",             cat:"生活", heat:6710, notes:"5.2万",  desc:"空间不够收纳来凑，这些神器让小家越住越大。" },
+  { id:12, title:"夏日清爽穿搭灵感",           cat:"穿搭", heat:6480, notes:"4.8万",  desc:"高温天的清凉穿搭方案，兼顾凉快和时尚感。" },
+];
+
+const CATEGORIES = ["全部","美妆","美食","旅行","穿搭","生活","健身"];
+const CAT_COLORS = {"美妆":"#ff6b81","美食":"#ffa502","旅行":"#2ed573","穿搭":"#e056fd","生活":"#1e90ff","健身":"#ff4757"};
+
+let activeCat = "全部";
+
+// ── Render Categories ──
+function renderCats(){
+  const el = document.getElementById("catList");
+  el.innerHTML = CATEGORIES.map(c =>
+    `<button class="cat-btn${c===activeCat?' active':''}" onclick="filterCat('${c}')">${c}</button>`
+  ).join("");
+}
+
+function filterCat(c){
+  activeCat = c;
+  renderCats();
+  renderCards();
+}
+
+// ── Render Cards ──
+function renderCards(){
+  const grid = document.getElementById("cardsGrid");
+  const filtered = activeCat==="全部" ? TOPICS : TOPICS.filter(t=>t.cat===activeCat);
+  grid.innerHTML = filtered.map((t,i) => {
+    const rank = i + 1;
+    const rankClass = rank<=3 ? `rank-${rank}` : "rank-n";
+    const pct = Math.round(t.heat / 100);
+    return `
+    <div class="card" style="animation-delay:${i*0.05}s">
+      <div class="card-rank ${rankClass}">${rank}</div>
+      <span class="card-tag tag-${t.cat}">${t.cat}</span>
+      <div class="card-title">${t.title}</div>
+      <div class="card-desc">${t.desc}</div>
+      <div class="card-footer">
+        <div class="heat-bar">
+          <span class="heat-val">${(t.heat/100).toFixed(1)}</span>
+          <div class="heat-track"><div class="heat-fill" style="width:${pct}%"></div></div>
+        </div>
+        <div class="notes">&#128221; ${t.notes}笔记</div>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+// ── Render Ranking ──
+function renderRank(){
+  const el = document.getElementById("rankList");
+  const sorted = [...TOPICS].sort((a,b)=>b.heat-a.heat);
+  el.innerHTML = sorted.map((t,i) => {
+    const rc = i===0?"r1":i===1?"r2":i===2?"r3":"rn";
+    return `
+    <div class="rank-item">
+      <div class="rank-num ${rc}">${i+1}</div>
+      <div class="rank-info">
+        <div class="name">${t.title}</div>
+        <div class="cat">${t.cat}</div>
+      </div>
+      <div class="rank-heat">${(t.heat/100).toFixed(1)}</div>
+    </div>`;
+  }).join("");
+}
+
+// ── Render Trend Bars ──
+function renderTrend(){
+  const el = document.getElementById("trendBars");
+  const catHeat = {};
+  TOPICS.forEach(t => { catHeat[t.cat] = (catHeat[t.cat]||0) + t.heat; });
+  const maxH = Math.max(...Object.values(catHeat));
+  const sorted = Object.entries(catHeat).sort((a,b)=>b[1]-a[1]);
+  el.innerHTML = sorted.map(([cat,val]) => {
+    const pct = Math.round(val/maxH*100);
+    return `
+    <div class="trend-item">
+      <div class="trend-label">${cat}</div>
+      <div class="trend-bar-track"><div class="trend-bar-fill" style="width:${pct}%;background:${CAT_COLORS[cat]||'#ccc'}"></div></div>
+      <div class="trend-val">${val}</div>
+    </div>`;
+  }).join("");
+}
+
+// ── Search ──
+document.getElementById("searchInput").addEventListener("input", function(e){
+  const q = e.target.value.trim().toLowerCase();
+  if(!q){ renderCards(); return; }
+  const grid = document.getElementById("cardsGrid");
+  const filtered = TOPICS.filter(t => t.title.toLowerCase().includes(q) || t.desc.toLowerCase().includes(q) || t.cat.includes(q));
+  if(!filtered.length){ grid.innerHTML='<div style="grid-column:1/-1;text-align:center;padding:40px;color:var(--text3)">没有找到相关话题</div>'; return; }
+  grid.innerHTML = filtered.map((t,i) => {
+    const pct = Math.round(t.heat/100);
+    return `
+    <div class="card" style="animation-delay:${i*0.05}s">
+      <span class="card-tag tag-${t.cat}" style="margin-left:0">${t.cat}</span>
+      <div class="card-title">${t.title}</div>
+      <div class="card-desc">${t.desc}</div>
+      <div class="card-footer">
+        <div class="heat-bar">
+          <span class="heat-val">${(t.heat/100).toFixed(1)}</span>
+          <div class="heat-track"><div class="heat-fill" style="width:${pct}%"></div></div>
+        </div>
+        <div class="notes">&#128221; ${t.notes}笔记</div>
+      </div>
+    </div>`;
+  }).join("");
+});
+
+// ── Time ──
+function updateTime(){
+  const now = new Date();
+  const pad = n => String(n).padStart(2,"0");
+  document.getElementById("updateTime").textContent =
+    `${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
+}
+
+// ── Init ──
+renderCats();
+renderCards();
+renderRank();
+renderTrend();
+updateTime();
+setInterval(updateTime, 60000);
+</script>
+</body>
+</html>
